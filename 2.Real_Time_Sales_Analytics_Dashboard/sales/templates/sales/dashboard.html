@@ -1,0 +1,122 @@
+{% extends "sales/base.html" %}
+{% load static %}
+
+{% block title %}Real-Time Sales Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-heading d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <p class="eyebrow mb-1">Performance overview</p>
+        <h1 class="mb-0">Real-Time Sales Analytics</h1>
+    </div>
+    <div class="live-status">
+        <span class="live-dot"></span>
+        <span class="live-label">Live</span>
+        <small id="last-updated">Waiting for data</small>
+    </div>
+</div>
+
+<div id="chart-loading" class="chart-loading d-none" role="status" aria-live="polite">
+    <div class="spinner-border text-primary" aria-hidden="true"></div>
+    <span>Refreshing dashboard...</span>
+</div>
+
+<div class="card filter-panel mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label" for="dataset">Dataset</label>
+                <select id="dataset" class="form-select filter-control">
+                    <option value="all">All datasets (combined)</option>
+                    {% for dataset in datasets %}
+                        <option value="{{ dataset.id }}">{{ dataset.file_name }} — {{ dataset.file_type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="start-date">Start date</label>
+                <input id="start-date" type="date" class="form-control filter-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="end-date">End date</label>
+                <input id="end-date" type="date" class="form-control filter-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="category">Category</label>
+                <select id="category" class="form-select filter-control">
+                    <option value="">All categories</option>
+                    {% for category in categories %}
+                        <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="product">Product</label>
+                <select id="product" class="form-select filter-control">
+                    <option value="">All products</option>
+                    {% for product in products %}
+                        <option value="{{ product }}">{{ product }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="region">Region</label>
+                <select id="region" class="form-select filter-control">
+                    <option value="">All regions</option>
+                    {% for region in regions %}
+                        <option value="{{ region }}">{{ region }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-xl-2"><div class="card kpi-card kpi-indigo h-100"><div class="card-body">
+        <small>●&nbsp; Total Revenue</small><h4 id="kpi-total-revenue">-</h4>
+    </div></div></div>
+    <div class="col-md-4 col-xl-2"><div class="card kpi-card kpi-cyan h-100"><div class="card-body">
+        <small>●&nbsp; Total Orders</small><h4 id="kpi-total-orders">-</h4>
+    </div></div></div>
+    <div class="col-md-4 col-xl-2"><div class="card kpi-card kpi-emerald h-100"><div class="card-body">
+        <small>●&nbsp; Units Sold</small><h4 id="kpi-total-units">-</h4>
+    </div></div></div>
+    <div class="col-md-4 col-xl-2"><div class="card kpi-card kpi-amber h-100"><div class="card-body">
+        <small>●&nbsp; Average Order Value</small><h4 id="kpi-average-order-value">-</h4>
+    </div></div></div>
+    <div class="col-md-4 col-xl-2"><div class="card kpi-card kpi-violet h-100"><div class="card-body">
+        <small>●&nbsp; Top Product</small><h5 id="kpi-top-product">-</h5>
+    </div></div></div>
+    <div class="col-md-4 col-xl-2"><div class="card kpi-card kpi-rose h-100"><div class="card-body">
+        <small>●&nbsp; Top Category</small><h5 id="kpi-top-category">-</h5>
+    </div></div></div>
+</div>
+
+<div class="card trend-panel mb-4">
+    <div class="card-body d-flex gap-2 align-items-center">
+        <strong>Revenue trend:</strong>
+        <div class="btn-group" id="trend-toggle">
+            <button class="btn btn-outline-primary btn-sm" data-period="daily">Daily</button>
+            <button class="btn btn-outline-primary btn-sm active" data-period="monthly">Monthly</button>
+            <button class="btn btn-outline-primary btn-sm" data-period="weekly">Weekly</button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-top-products" class="img-fluid chart-image" alt="Top products"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-product-revenue-share" class="img-fluid chart-image" alt="Product revenue share"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-product-units-revenue" class="img-fluid chart-image" alt="Product units and revenue"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-category-revenue" class="img-fluid chart-image" alt="Category revenue"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-category-contribution" class="img-fluid chart-image" alt="Category contribution"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-category-monthly-trend" class="img-fluid chart-image" alt="Category monthly trend"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-stacked-category-products" class="img-fluid chart-image" alt="Stacked category products"></div></div></div>
+    <div class="col-lg-6"><div class="card chart-card"><div class="card-body"><img id="chart-revenue-trend" class="img-fluid chart-image" alt="Revenue trend"></div></div></div>
+    <div class="col-12"><div class="card chart-card"><div class="card-body"><img id="chart-month-over-month-growth" class="img-fluid chart-image" alt="Month-over-month growth"></div></div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'sales/js/dashboard.js' %}"></script>
+{% endblock %}

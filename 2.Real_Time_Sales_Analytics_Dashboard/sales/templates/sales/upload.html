@@ -1,0 +1,85 @@
+{% extends "sales/base.html" %}
+
+{% block title %}Upload Sales Dataset{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header"><h5 class="mb-0">Upload CSV or Excel</h5></div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.file.label_tag }}
+                    {{ form.file }}
+                    {% if form.file.errors %}
+                        <div class="alert alert-danger mt-3">
+                            {{ form.file.errors }}
+                        </div>
+                    {% endif %}
+                    <p class="text-muted mt-3 mb-3">
+                        Maximum size: 10 MB. CSV, Excel, or PDF tables are accepted. Required columns:
+                        <code>order_id, date, product, category, quantity, unit_price</code>.
+                    </p>
+                    <button class="btn btn-primary" type="submit">Upload and Process</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for dataset in datasets %}
+    {% if forloop.first %}
+        <div class="card shadow-sm mt-4">
+            <div class="card-header"><h5 class="mb-0">Uploaded datasets</h5></div>
+            <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead><tr><th>File</th><th>Status</th><th>Rows</th><th>Uploaded</th><th>Actions</th></tr></thead>
+                    <tbody>
+    {% endif %}
+                        <tr>
+                            <td>{{ dataset.file_name }}</td>
+                            <td>
+                                {% if dataset.status == "completed" %}
+                                    <span class="badge text-bg-success">Completed</span>
+                                {% elif dataset.status == "failed" %}
+                                    <span class="badge text-bg-danger"
+                                          title="{{ dataset.error_message }}">Failed</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">{{ dataset.status|title }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ dataset.row_count }}</td>
+                            <td>{{ dataset.uploaded_at|date:"Y-m-d H:i" }}</td>
+                            <td class="text-nowrap">
+                                <form method="post"
+                                      action="{% url 'sales:reprocess-dataset' dataset.id %}"
+                                      class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-primary">
+                                        Reprocess
+                                    </button>
+                                </form>
+                                <form method="post"
+                                      action="{% url 'sales:delete-dataset' dataset.id %}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Delete this dataset and all its sales rows?');">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+    {% if forloop.last %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% empty %}
+    <p class="text-muted mt-4">No datasets uploaded yet.</p>
+{% endfor %}
+{% endblock %}
